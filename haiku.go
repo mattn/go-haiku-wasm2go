@@ -14,7 +14,8 @@ var (
 	reIgnoreChar = regexp.MustCompile(`[ァィゥェォャュョ]`)
 	reKana       = regexp.MustCompile(`^[ァ-タダ-ヶ]+$`)
 	// Emoji, brackets and other symbols which most dictionaries have no reading for
-	reSymbols    = regexp.MustCompile(`^[\p{So}\x{FE0F}\x{200D}\x{1F3FB}-\x{1F3FF}〜～（）()]+$`)
+	// and the spaces MeCab puts into one word with them
+	reSymbols    = regexp.MustCompile(`^[\p{So}\x{FE0F}\x{200D}\x{1F3FB}-\x{1F3FF}〜～（）()\s　]+$`)
 	reDigitComma = regexp.MustCompile(`([0-9０-９])[,，]([0-9０-９]{3})`)
 	reDigits     = regexp.MustCompile(`^[0-9０-９]+$`)
 	reAcronym    = regexp.MustCompile(`^(?:[A-Z]{1,4}|[Ａ-Ｚ]{1,4})$`)

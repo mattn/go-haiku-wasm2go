@@ -128,3 +128,28 @@ func TestNewDictError(t *testing.T) {
 		t.Error("no error")
 	}
 }
+
+// MeCab puts symbols in a row into one word, together with the space that
+// replaces the punctuation between them.
+func TestSymbolsAroundSpace(t *testing.T) {
+	opts := &Opt{Dict: testDic(t)}
+	const haiku = "古池や蛙飛び込む水の音"
+	if !MatchWithOpt(haiku, []int{5, 7, 5}, opts) {
+		t.Fatalf("%q must match", haiku)
+	}
+	for _, s := range []string{"(！？)", "（！）", "(笑いなし)", "🎵 🎵", "( )"} {
+		want := s != "(笑いなし)"
+		if got := MatchWithOpt(haiku+s, []int{5, 7, 5}, opts); got != want {
+			t.Errorf("%q: got %v, want %v", haiku+s, got, want)
+		}
+	}
+}
+
+// Not every dictionary makes such a word: ipadic does, UniDic does not.
+func TestSymbolsWithSpace(t *testing.T) {
+	for s, want := range map[string]bool{"(　)": true, "🎵　🎵": true, "(": true, "(a　)": false} {
+		if got := reSymbols.MatchString(s); got != want {
+			t.Errorf("%q: got %v, want %v", s, got, want)
+		}
+	}
+}
