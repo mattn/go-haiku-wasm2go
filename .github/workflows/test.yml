@@ -1,0 +1,54 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, go: '1.24'}
+          - {os: ubuntu-latest, go: stable}
+          - {os: macos-latest, go: stable}
+          - {os: windows-latest, go: stable}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      UNIDIC_URL: https://files.pythonhosted.org/packages/55/2b/8cf7514cb57d028abcef625afa847d60ff1ffbf0049c36b78faa7c35046f/unidic-lite-1.0.8.tar.gz
+      UNIDIC_SHA256: db9d4572d9fdd4d00a97949d4b0741ec480ee05a7e7e2e32f547500dae27b245
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go }}
+      # The test data is made for UniDic 2.1.2.
+      - id: cache
+        uses: actions/cache@v6
+        with:
+          path: unidic
+          key: unidic-${{ env.UNIDIC_SHA256 }}
+          enableCrossOsArchive: true
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 3 -o unidic.tar.gz "$UNIDIC_URL"
+          openssl dgst -sha256 -r unidic.tar.gz | grep "^$UNIDIC_SHA256 "
+          tar xzf unidic.tar.gz
+          mv unidic-lite-1.0.8/unidic_lite/dicdir unidic
+      - run: go vet ./...
+      - run: go test -v ./...
+        env:
+          CGO_ENABLED: 0
+          HAIKU_DICDIR: ${{ github.workspace }}/unidic
+      - if: runner.os == 'Linux'
+        run: go test -race ./...
+        env:
+          HAIKU_DICDIR: ${{ github.workspace }}/unidic
